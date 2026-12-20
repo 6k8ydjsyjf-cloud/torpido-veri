@@ -1,0 +1,28 @@
+{
+  "surum": 1,
+  "gecerlilik": "2026-07-01",
+  "kaynak": "KGM ve işletmeci şirket tarifeleri",
+  "aciklama": "Otomobil (1. sınıf), tek yön, KDV dahil. Otoyollarda tam hat ücretidir; ara gişelerden girip çıkınca daha az ödenir.",
+  "gecisler": [
+    { "id": "temmuz15", "ad": "15 Temmuz Şehitler Köprüsü", "tur": "kopru", "bolge": "İstanbul", "ucret": 59, "ciftYon": false, "not": "Yalnızca Anadolu → Avrupa yönünde ücretli" },
+    { "id": "fsm", "ad": "Fatih Sultan Mehmet Köprüsü", "tur": "kopru", "bolge": "İstanbul", "ucret": 59, "ciftYon": false, "not": "Yalnızca Anadolu → Avrupa yönünde ücretli" },
+    { "id": "yss", "ad": "Yavuz Sultan Selim Köprüsü", "tur": "kopru", "bolge": "İstanbul", "ucret": 110, "ciftYon": true },
+    { "id": "avrasya_gunduz", "ad": "Avrasya Tüneli (gündüz)", "tur": "tunel", "bolge": "İstanbul", "ucret": 330, "ciftYon": true, "not": "05:00–23:59" },
+    { "id": "avrasya_gece", "ad": "Avrasya Tüneli (gece)", "tur": "tunel", "bolge": "İstanbul", "ucret": 165, "ciftYon": true, "not": "00:00–04:59" },
+    { "id": "osmangazi", "ad": "Osmangazi Köprüsü", "tur": "kopru", "bolge": "Marmara", "ucret": 1170, "ciftYon": true },
+    { "id": "canakkale1915", "ad": "1915 Çanakkale Köprüsü", "tur": "kopru", "bolge": "Marmara", "ucret": 1170, "ciftYon": true },
+    { "id": "gebze_izmir", "ad": "İstanbul–İzmir Otoyolu (tam hat)", "tur": "otoyol", "bolge": "Marmara–Ege", "ucret": 2465, "ciftYon": true, "not": "Osmangazi Köprüsü dahil" },
+    { "id": "malkara_canakkale", "ad": "Malkara–Çanakkale Otoyolu", "tur": "otoyol", "bolge": "Marmara", "ucret": 1480, "ciftYon": true, "not": "1915 Çanakkale Köprüsü dahil" },
+    { "id": "km_anadolu", "ad": "Kuzey Marmara (Kurnaköy–Akyazı)", "tur": "otoyol", "bolge": "Marmara", "ucret": 600, "ciftYon": true },
+    { "id": "kuzey_cevre", "ad": "Kuzey Çevre (Fenertepe–Kurnaköy)", "tur": "otoyol", "bolge": "İstanbul", "ucret": 600, "ciftYon": true },
+    { "id": "km_avrupa", "ad": "Kuzey Marmara (Kınalı–Odayeri)", "tur": "otoyol", "bolge": "Marmara", "ucret": 260, "ciftYon": true },
+    { "id": "anadolu_otoyolu", "ad": "Anadolu Otoyolu (Çamlıca–Akıncı)", "tur": "otoyol", "bolge": "Marmara–İç Anadolu", "ucret": 338, "ciftYon": true },
+    { "id": "avrupa_otoyolu", "ad": "Avrupa Otoyolu (Mahmutbey–Edirne)", "tur": "otoyol", "bolge": "Trakya", "ucret": 168, "ciftYon": true },
+    { "id": "ankara_nigde", "ad": "Ankara–Niğde Otoyolu", "tur": "otoyol", "bolge": "İç Anadolu", "ucret": 925, "ciftYon": true },
+    { "id": "nigde_mersin", "ad": "Çukurova (Niğde–Mersin)", "tur": "otoyol", "bolge": "Akdeniz", "ucret": 197, "ciftYon": true },
+    { "id": "adana_gaziantep", "ad": "Çukurova (Adana–Gaziantep)", "tur": "otoyol", "bolge": "Akdeniz–G.Doğu", "ucret": 102, "ciftYon": true },
+    { "id": "izmir_aydin", "ad": "İzmir–Aydın Otoyolu", "tur": "otoyol", "bolge": "Ege", "ucret": 73, "ciftYon": true },
+    { "id": "izmir_cesme", "ad": "İzmir–Çeşme Otoyolu", "tur": "otoyol", "bolge": "Ege", "ucret": 53, "ciftYon": true },
+    { "id": "menemen_candarli", "ad": "Menemen–Çandarlı Otoyolu", "tur": "otoyol", "bolge": "Ege", "ucret": 207, "ciftYon": true }
+  ]
+}

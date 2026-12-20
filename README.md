@@ -11,3 +11,11 @@ Opet istasyonlarının il bazlı akaryakıt pompa fiyatları (TL/L, vergiler dah
 - `benzinDegisim` / `motorinDegisim`: son değişimin zamanı (ISO)
 
 Diğer markalarda fiyatlar farklı olabilir. Bu repo kullanıcı verisi içermez.
+
+## gecis.json
+
+Köprü, tünel ve otoyol geçiş ücretleri (otomobil, 1. sınıf, tek yön, KDV dahil). Elle güncellenir — tarife değiştiğinde (genelde Ocak ve Temmuz) yalnızca bu dosyayı düzenlemek yeterli; uygulama güncellemesi gerekmez.
+
+- `gecerlilik`: tarifenin başlangıç tarihi
+- `ciftYon`: `false` ise yalnızca tek yönde ücret alınır (15 Temmuz, FSM)
+- Otoyollarda tam hat ücreti verilir.
