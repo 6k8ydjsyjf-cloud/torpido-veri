@@ -9,6 +9,7 @@
  *  - Kaynağa yük bindirmemek için istekler sırayla ve aralıklı atılır.
  */
 import { readFile, writeFile } from "node:fs/promises";
+import { createSign } from "node:crypto";
 
 const TABAN = "https://api.opet.com.tr/api/fuelprices";
 const UA = { "User-Agent": "TorpidoVeri/1.0 (+https://github.com/6k8ydjsyjf-cloud/torpido-veri)", Accept: "application/json" };
@@ -79,6 +80,8 @@ try { eski = JSON.parse(await readFile(DOSYA, "utf8")); } catch { /* ilk çalı�
 
 const simdi = new Date().toISOString();
 let degisti = !eski;
+/** Bildirim gönderilecek fiyat değişimleri: { kod, ad, tur, onceki, yeni } */
+const degisimler = [];
 const iller2 = {};
 for (const [kod, f] of Object.entries(yeni)) {
   const o = eski?.iller?.[kod];
@@ -91,6 +94,7 @@ for (const [kod, f] of Object.entries(yeni)) {
       kayit[`${tur}Onceki`] = o[tur];
       kayit[`${tur}Degisim`] = simdi;
       degisti = true;
+      degisimler.push({ kod, ad: f.ad, tur, onceki: o[tur], yeni: f[tur] });
     } else if (o) {
       // Değişmediyse son değişim bilgisini taşı
       if (o[`${tur}Onceki`] != null) kayit[`${tur}Onceki`] = o[`${tur}Onceki`];
@@ -115,3 +119,71 @@ const veri = {
 };
 await writeFile(DOSYA, JSON.stringify(veri) + "\n");
 console.log("yakit.json güncellendi.");
+
+// ───────────── ZAM / İNDİRİM PUSH BİLDİRİMİ (FCM HTTP v1, konu bazlı) ─────────────
+// Uygulama "yakit_<il>_<benzin|motorin>" konusuna abone olur. Burada yalnızca değişen
+// il+tür için mesaj gönderilir. Secret yoksa sessizce atlanır (veri güncellemesi etkilenmez).
+// ⚠️ Kanal kimliği uygulamadaki notifications.ts ile AYNI olmalı: torpido_fiyat_v1
+const ESIK = 0.10;            // 10 kuruştan küçük oynamalar için bildirim yok
+const KANAL = "torpido_fiyat_v1";
+
+function ilAdi(ad) {
+  return ad.toLocaleLowerCase("tr-TR").split(/\s+/).map(k => k.charAt(0).toLocaleUpperCase("tr-TR") + k.slice(1)).join(" ");
+}
+const tl = n => n.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const b64url = b => Buffer.from(b).toString("base64").replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+
+async function erisimJetonu(sa) {
+  const simdiSn = Math.floor(Date.now() / 1000);
+  const baslik = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const govde = b64url(JSON.stringify({
+    iss: sa.client_email, scope: "https://www.googleapis.com/auth/firebase.messaging",
+    aud: "https://oauth2.googleapis.com/token", iat: simdiSn, exp: simdiSn + 3600,
+  }));
+  const imza = createSign("RSA-SHA256").update(`${baslik}.${govde}`).sign(sa.private_key);
+  const jwt = `${baslik}.${govde}.${b64url(imza)}`;
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: jwt }),
+  });
+  if (!r.ok) throw new Error(`OAuth ${r.status}: ${await r.text()}`);
+  return (await r.json()).access_token;
+}
+
+const gonderilecek = degisimler.filter(d => Math.abs(d.yeni - d.onceki) >= ESIK);
+const saHam = process.env.FCM_SERVICE_ACCOUNT;
+if (!gonderilecek.length) {
+  console.log("Bildirim gerektiren değişim yok.");
+} else if (!saHam) {
+  console.log(`${gonderilecek.length} değişim var ama FCM_SERVICE_ACCOUNT tanımlı değil; bildirim atlandı.`);
+} else {
+  try {
+    const sa = JSON.parse(saHam);
+    const jeton = await erisimJetonu(sa);
+    let ok = 0, hata = 0;
+    for (const d of gonderilecek) {
+      const fark = d.yeni - d.onceki;
+      const turAd = d.tur === "benzin" ? "Benzine" : "Motorine";
+      const mesaj = {
+        message: {
+          topic: `yakit_${d.kod}_${d.tur}`,
+          notification: {
+            title: `${turAd} ${tl(Math.abs(fark))}₺ ${fark > 0 ? "zam" : "indirim"}`,
+            body: `${ilAdi(d.ad)}: ${tl(d.onceki)}₺ → ${tl(d.yeni)}₺/L (Opet pompa fiyatı)`,
+          },
+          android: { priority: "NORMAL", notification: { channel_id: KANAL } },
+        },
+      };
+      const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
+        method: "POST", headers: { Authorization: `Bearer ${jeton}`, "Content-Type": "application/json" },
+        body: JSON.stringify(mesaj),
+      });
+      if (r.ok) ok++; else { hata++; console.warn(`! FCM ${d.kod}/${d.tur}: ${r.status} ${await r.text()}`); }
+      await bekle(50);
+    }
+    console.log(`Bildirim: ${ok} gönderildi, ${hata} hata.`);
+  } catch (e) {
+    // Bildirim hatası veri güncellemesini bozmasın
+    console.warn(`! Bildirim gönderilemedi: ${e.message}`);
+  }
+}

@@ -27,6 +27,9 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/yakit-guncelle.mjs
+        env:
+          # Firebase hizmet hesabı JSON'u (Settings → Secrets → Actions). Yoksa bildirim atlanır.
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
       - name: Değişiklik varsa gönder
         run: |
           git add -N yakit.json 2>/dev/null || true
