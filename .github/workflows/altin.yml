@@ -5,6 +5,11 @@ on:
   schedule:
     - cron: "43 13 * * 1-5"
   workflow_dispatch:
+    inputs:
+      kesif:
+        description: "EVDS altın serilerini listele"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ["scripts/altin-guncelle.mjs", ".github/workflows/altin.yml"]
@@ -25,7 +30,13 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: Seri keşfi
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.kesif }}
+        run: node scripts/evds-kesif.mjs
+        env:
+          EVDS_API_KEY: ${{ secrets.EVDS_API_KEY }}
       - run: node scripts/altin-guncelle.mjs
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.kesif) }}
         env:
           # TCMB EVDS API anahtarı (Settings → Secrets → Actions). Yoksa iş atlanır.
           EVDS_API_KEY: ${{ secrets.EVDS_API_KEY }}
