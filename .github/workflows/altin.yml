@@ -1,0 +1,44 @@
+name: Altin kuru
+
+# Hafta içi TR saatiyle ~16:43 (TCMB fiyatı öğleden sonra yayımlanır). Değer değişmediyse commit atmaz.
+on:
+  schedule:
+    - cron: "43 13 * * 1-5"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/altin-guncelle.mjs", ".github/workflows/altin.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: altin
+  cancel-in-progress: false
+
+jobs:
+  guncelle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/altin-guncelle.mjs
+        env:
+          # TCMB EVDS API anahtarı (Settings → Secrets → Actions). Yoksa iş atlanır.
+          EVDS_API_KEY: ${{ secrets.EVDS_API_KEY }}
+      - name: Değişiklik varsa gönder
+        run: |
+          git add -N altin.json 2>/dev/null || true
+          if git diff --quiet -- altin.json; then
+            echo "Değişiklik yok."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add altin.json
+          git commit -m "Altın kuru: $(date -u +%Y-%m-%d)"
+          git pull --rebase -q
+          git push

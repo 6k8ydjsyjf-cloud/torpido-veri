@@ -23,3 +23,10 @@ Köprü, tünel ve otoyol geçiş ücretleri (otomobil, 1. sınıf, tek yön, KD
 ## muayene.json
 
 TÜVTÜRK araç muayene ücretleri (otomobil grubu, motosiklet, ağır vasıta) ve aylık gecikme oranı. Yılda bir (Ocak) elle güncellenir.
+
+## altin.json
+
+TCMB EVDS'ten külçe altın satış fiyatı (TL/gr). Hafta içi her gün GitHub Actions ile güncellenir (`EVDS_API_KEY` secret'ı gerekir). Kuyumcu satış fiyatları bundan biraz farklı olabilir.
+
+- `gram`: 1 gram altın (TL)
+- `tarih`: TCMB'nin fiyat tarihi
