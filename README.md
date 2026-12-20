@@ -19,3 +19,7 @@ Köprü, tünel ve otoyol geçiş ücretleri (otomobil, 1. sınıf, tek yön, KD
 - `gecerlilik`: tarifenin başlangıç tarihi
 - `ciftYon`: `false` ise yalnızca tek yönde ücret alınır (15 Temmuz, FSM)
 - Otoyollarda tam hat ücreti verilir.
+
+## muayene.json
+
+TÜVTÜRK araç muayene ücretleri (otomobil grubu, motosiklet, ağır vasıta) ve aylık gecikme oranı. Yılda bir (Ocak) elle güncellenir.
