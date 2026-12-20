@@ -30,3 +30,7 @@ Borsa İstanbul altın kapanış fiyatı (TL/gr), TCMB EVDS üzerinden. Hafta i�
 
 - `gram`: 1 gram altın (TL)
 - `tarih`: TCMB'nin fiyat tarihi
+
+## Duyuru gönderme
+
+Actions → **Duyuru gonder** → Run workflow. Başlık ve metni yaz; önce `gonder: hayir` ile test et, sonra `evet` ile gönder. Mesaj, uygulamanın Aralık 2026 ve sonraki sürümlerini kullanan ve bildirime izin vermiş herkese gider.

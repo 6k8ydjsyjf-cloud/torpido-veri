@@ -1,0 +1,39 @@
+name: Duyuru gonder
+
+# Yalnızca elle: Actions → Duyuru gonder → Run workflow.
+# "gonder" = hayir ise sadece test eder; kimseye bildirim gitmez.
+on:
+  workflow_dispatch:
+    inputs:
+      baslik:
+        description: "Başlık (en çok 60 karakter)"
+        required: true
+        type: string
+      metin:
+        description: "Metin (en çok 200 karakter)"
+        required: true
+        type: string
+      gonder:
+        description: "Gerçekten tüm kullanıcılara gönderilsin mi?"
+        type: choice
+        options: ["hayir", "evet"]
+        default: "hayir"
+
+permissions:
+  contents: read
+
+jobs:
+  gonder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/duyuru-gonder.mjs
+        env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+          BASLIK: ${{ inputs.baslik }}
+          METIN: ${{ inputs.metin }}
+          GONDER: ${{ inputs.gonder }}
