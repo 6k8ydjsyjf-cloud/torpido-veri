@@ -26,7 +26,7 @@ TÜVTÜRK araç muayene ücretleri (otomobil grubu, motosiklet, ağır vasıta) 
 
 ## altin.json
 
-TCMB EVDS'ten külçe altın satış fiyatı (TL/gr). Hafta içi her gün GitHub Actions ile güncellenir (`EVDS_API_KEY` secret'ı gerekir). Kuyumcu satış fiyatları bundan biraz farklı olabilir.
+Borsa İstanbul altın kapanış fiyatı (TL/gr), TCMB EVDS üzerinden. Hafta içi her gün GitHub Actions ile güncellenir (`EVDS_API_KEY` secret'ı gerekir). Kuyumcu satış fiyatları bundan biraz farklı olabilir.
 
 - `gram`: 1 gram altın (TL)
 - `tarih`: TCMB'nin fiyat tarihi
