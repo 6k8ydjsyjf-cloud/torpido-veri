@@ -10,7 +10,7 @@ async function dene(ad, url, opts = {}) {
   } catch (e) { console.log(`\n=== ${ad} HATA: ${e.message}`); return ""; }
 }
 const sayfa = await dene("EPDK bülten", "https://bildirim.epdk.gov.tr/bildirim-portal/faces/pages/tarife/petrol/yonetim/bultenSorgula.xhtml");
-const formlar = [...sayfa.matchAll(/<(form|input|select|option)[^>]{0,300}>/gi)].map(m => m[0]).slice(0, 120);
-console.log("\n--- EPDK form öğeleri ---\n" + formlar.join("\n"));
-await dene("Opet iller", "https://api.opet.com.tr/api/fuelprices/provinces");
-await dene("Opet 34", "https://api.opet.com.tr/api/fuelprices/prices?ProvinceCode=34&IncludeAllProducts=true");
+const govde = sayfa.slice(sayfa.indexOf("<body"));
+console.log("\n--- EPDK body ---\n" + govde.replace(/<script[\s\S]*?<\/script>/gi,"[script]").slice(0, 6000));
+console.log("captcha geçiyor mu:", /captcha|recaptcha/i.test(govde));
+await dene("Opet 34", "https://api.opet.com.tr/api/fuelprices/prices?ProvinceCode=34&IncludeAllProducts=true").then(t=>{try{const j=JSON.parse(t);console.log("ürünler:",[...new Set(j.flatMap(d=>d.prices.map(p=>p.productName+"="+p.amount)))].join(" | "))}catch(e){}});
