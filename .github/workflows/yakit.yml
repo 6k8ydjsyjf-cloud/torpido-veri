@@ -1,0 +1,41 @@
+name: Yakit fiyatlari
+
+# Günde 3 kez (TR saatiyle ~06:17, 12:17, 18:17) il bazlı pompa fiyatlarını çeker.
+# Fiyat değişmediyse commit atmaz.
+on:
+  schedule:
+    - cron: "17 3,9,15 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/yakit-guncelle.mjs", ".github/workflows/yakit.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: yakit
+  cancel-in-progress: false
+
+jobs:
+  guncelle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/yakit-guncelle.mjs
+      - name: Değişiklik varsa gönder
+        run: |
+          git add -N yakit.json 2>/dev/null || true
+          if git diff --quiet -- yakit.json; then
+            echo "Değişiklik yok."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add yakit.json
+          git commit -m "Yakıt fiyatları: $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push
