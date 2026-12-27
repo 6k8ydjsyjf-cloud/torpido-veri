@@ -121,6 +121,7 @@ try { eski = JSON.parse(await readFile(DOSYA, "utf8")); } catch { /* ilk çalı�
 const simdi = new Date().toISOString();
 let degisti = !eski;
 /** Bildirim gönderilecek fiyat değişimleri: { kod, ad, tur, onceki, yeni } */
+const ESIK = 0.10; // ₺ — bunun altı "değişim" değildir
 const degisimler = [];
 const iller2 = {};
 for (const [kod, f] of Object.entries(yeni)) {
@@ -129,8 +130,9 @@ for (const [kod, f] of Object.entries(yeni)) {
   const kayit = { ad: f.ad };
   for (const tur of TURLER) {
     kayit[tur] = f[tur];
-    if (o && o[tur] != null && f[tur] != null && o[tur] !== f[tur]) {
-      // Fiyat değişti → önceki değeri ve değişim zamanını kaydet
+    const fark = o && o[tur] != null && f[tur] != null ? Math.abs(f[tur] - o[tur]) : 0;
+    if (fark >= ESIK) {
+      // Gerçek zam/indirim → önceki değeri ve değişim zamanını kaydet
       kayit[`${tur}Onceki`] = o[tur];
       kayit[`${tur}Degisim`] = simdi;
       degisti = true;
@@ -139,7 +141,9 @@ for (const [kod, f] of Object.entries(yeni)) {
       // Değişmediyse son değişim bilgisini taşı
       if (o[`${tur}Onceki`] != null) kayit[`${tur}Onceki`] = o[`${tur}Onceki`];
       if (o[`${tur}Degisim`]) kayit[`${tur}Degisim`] = o[`${tur}Degisim`];
-      if (o[tur] !== f[tur]) degisti = true; // biri null'dan değere geçti
+      // 10 kuruşun altındaki oynamalar (bildirim/yuvarlama farkı) zam/indirim sayılmaz;
+      // fiyat sessizce güncellenir, son değişim bilgisi korunur.
+      if (o[tur] !== f[tur]) degisti = true;
     }
   }
   iller2[kod] = kayit;
