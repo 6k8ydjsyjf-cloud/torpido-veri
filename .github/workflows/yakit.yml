@@ -51,7 +51,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add yakit.json markalar.json
           git commit -m "Yakıt fiyatları: $(date -u +%Y-%m-%dT%H:%MZ)"
-          git pull --rebase -q
+          git pull --rebase -X theirs -q
           git push
 
   # Akaryakıt fiyatları web sitesi (GitHub Pages) — her kontrolden sonra yeniden üretilir.
