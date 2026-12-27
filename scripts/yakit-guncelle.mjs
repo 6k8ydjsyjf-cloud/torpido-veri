@@ -121,7 +121,6 @@ try { eski = JSON.parse(await readFile(DOSYA, "utf8")); } catch { /* ilk çalı�
 const simdi = new Date().toISOString();
 let degisti = !eski;
 /** Bildirim gönderilecek fiyat değişimleri: { kod, ad, tur, onceki, yeni } */
-const ESIK = 0.10; // ₺ — bunun altı "değişim" değildir
 const degisimler = [];
 const iller2 = {};
 for (const [kod, f] of Object.entries(yeni)) {
