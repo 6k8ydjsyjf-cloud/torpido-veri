@@ -6,11 +6,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          U=https://lisansws.epdk.gov.tr/services/bildirimPetrolAkaryakitFiyatlari
-          echo "== XSD"; curl -s -m 30 "$U?xsd=xsd0.xsd" | tr -s ' \n' ' ' | head -c 2500; echo
-          for q in "71|26/12/2026" "72|34"; do
-            no=${q%%|*}; p=${q#*|}
-            body="<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:gen=\"http://genel.service.ws.epvys.g222.tubitak.gov.tr/\"><soapenv:Body><gen:genelSorgu><sorguNo>$no</sorguNo><parametreler>$p</parametreler></gen:genelSorgu></soapenv:Body></soapenv:Envelope>"
-            curl -s -m 60 -o r$no.xml -w "== SORGU $no HTTP %{http_code} boyut %{size_download}\n" -H "Content-Type: text/xml; charset=utf-8" -H "SOAPAction: genelSorgu" --data "$body" "$U.bildirimPetrolAkaryakitFiyatlariHttpsSoap11Endpoint" || true
-            head -c 2500 r$no.xml; echo
-          done
+          U=https://lisansws.epdk.gov.tr/services/bildirimPetrolAkaryakitFiyatlari.bildirimPetrolAkaryakitFiyatlariHttpsSoap11Endpoint
+          sor() { body="<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:gen=\"http://genel.service.ws.epvys.g222.tubitak.gov.tr/\"><soapenv:Body><gen:genelSorgu><sorguNo>$1</sorguNo>$2</gen:genelSorgu></soapenv:Body></soapenv:Envelope>"
+            curl -s -m 60 -o r.xml -w "== [$1 $3] HTTP %{http_code} boyut %{size_download}\n" -H "Content-Type: text/xml; charset=utf-8" -H "SOAPAction: genelSorgu" --data "$body" "$U"; head -c 1500 r.xml | sed 's/&lt;/</g;s/&gt;/>/g'; echo; }
+          sor 72 "<parametreler>26/12/2026</parametreler>" "tarih"
+          sor 72 "<parametreler>26/12/2026</parametreler><parametreler>34</parametreler>" "tarih+il"
+          sor 72 "<parametreler>34</parametreler><parametreler>26/12/2026</parametreler>" "il+tarih"
+          sor 72 "<parametreler>06</parametreler>" "il 06"
+          sor 72 "<parametreler>6</parametreler>" "il 6"
+          sor 71 "<parametreler>26/12/2026</parametreler><parametreler>34</parametreler>" "71 tarih+il"
+          sor 70 "<parametreler>26/12/2026</parametreler>" "70"
