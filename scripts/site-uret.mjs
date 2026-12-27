@@ -155,4 +155,6 @@ await writeFile(`${CIKTI}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\
   [`${TABAN_URL}/`, ...iller.map((i) => `${TABAN_URL}/${i.slug}/`)].map((u) => `<url><loc>${u}</loc><lastmod>${gun}</lastmod><changefreq>daily</changefreq></url>`).join("\n") + "\n</urlset>\n");
 await writeFile(`${CIKTI}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${TABAN_URL}/sitemap.xml\n`);
 await writeFile(`${CIKTI}/.nojekyll`, "");
+// Google Search Console doğrulaması (URL ön eki mülkü). Silme.
+await writeFile(`${CIKTI}/google4992e93d02d6ac7c.html`, "google-site-verification: google4992e93d02d6ac7c.html");
 console.log(`Site üretildi: ${iller.length} il sayfası + ana sayfa`);
