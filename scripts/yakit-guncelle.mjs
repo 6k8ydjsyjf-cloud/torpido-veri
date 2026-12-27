@@ -106,7 +106,10 @@ for (const [kod, f] of Object.entries(yeni)) {
 }
 
 if (!degisti) {
-  console.log("Fiyat değişikliği yok, dosya güncellenmedi.");
+  // Fiyat aynı: yalnızca "kontrol" zamanını yenile (uygulama veri eskidi mi buna bakar).
+  eski.kontrol = simdi;
+  await writeFile(DOSYA, JSON.stringify(eski) + "\n");
+  console.log("Fiyat değişikliği yok; kontrol zamanı yenilendi.");
   process.exit(0);
 }
 
@@ -115,6 +118,7 @@ const veri = {
   kaynak: "Opet",
   aciklama: "Opet istasyonlarının il bazlı pompa fiyatları (TL/L, vergiler dahil). Diğer markalarda fiyat farklı olabilir.",
   guncelleme: simdi,
+  kontrol: simdi,
   iller: iller2,
 };
 await writeFile(DOSYA, JSON.stringify(veri) + "\n");
