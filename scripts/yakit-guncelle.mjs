@@ -1,5 +1,5 @@
 /**
- * Torpido — il bazlı akaryakıt pompa fiyatları (kaynak: Opet'in halka açık web sitesi verisi).
+ * Torpido — il bazlı akaryakıt fiyatları (kaynak: EPDK İllere Göre Akaryakıt Bayi Fiyatları web servisi).
  * Günde birkaç kez GitHub Actions ile çalışır, yakit.json'u günceller.
  *
  * İlkeler:
@@ -11,62 +11,102 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { createSign } from "node:crypto";
 
-const TABAN = "https://api.opet.com.tr/api/fuelprices";
-const UA = { "User-Agent": "TorpidoVeri/1.0 (+https://github.com/6k8ydjsyjf-cloud/torpido-veri)", Accept: "application/json" };
+// Kaynak: EPDK "İllere Göre Akaryakıt Bayi Fiyatları" XML web servisi (resmî, herkese açık).
+// Dağıtıcıların EPDK'ya il il bildirdiği fiyatlar. Opet'in bildirimi esas alınır (önceki
+// verimizle birebir aynı); Opet bildirimi olmayan ilde tüm markaların ortancası kullanılır.
+// (Opet'in kendi API'si 24 Ara 2026'dan beri Cloudflare ile otomatik erişimi engelliyor.)
+const SERVIS = "https://lisansws.epdk.gov.tr/services/bildirimPetrolAkaryakitFiyatlari.bildirimPetrolAkaryakitFiyatlariHttpsSoap11Endpoint";
 const DOSYA = "yakit.json";
 const TURLER = ["benzin", "motorin"];
 const bekle = ms => new Promise(r => setTimeout(r, ms));
+const MARKA = "OPET";
+const TIP = { benzin: "Kurşunsuz Benzin 95 Oktan", motorin: "Motorin" };
+const GUN = 864e5;
 
-async function getJson(url, deneme = 3) {
+// Bizim il anahtarı → EPDK il kodu (İstanbul iki bölge: 341 Anadolu, 342 Avrupa)
+const IL_KODLARI = [];
+for (let i = 1; i <= 81; i++) if (i !== 34) IL_KODLARI.push([String(i), String(i).padStart(2, "0")]);
+IL_KODLARI.push(["34", "341"], ["934", "342"]);
+
+function zarf(ilKod) {
+  return `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:gen="http://genel.service.ws.epvys.g222.tubitak.gov.tr/"><soapenv:Body><gen:genelSorgu><sorguNo>72</sorguNo><parametreler>${ilKod}</parametreler></gen:genelSorgu></soapenv:Body></soapenv:Envelope>`;
+}
+const cozHtml = t => t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
+
+async function ilSorgula(ilKod, deneme = 3) {
   for (let i = 1; i <= deneme; i++) {
     try {
-      const r = await fetch(url, { headers: UA });
+      const r = await fetch(SERVIS, {
+        method: "POST", body: zarf(ilKod), signal: AbortSignal.timeout(150000),
+        headers: { "Content-Type": "text/xml; charset=utf-8", SOAPAction: "genelSorgu", "User-Agent": "TorpidoVeri/1.0 (+https://github.com/6k8ydjsyjf-cloud/torpido-veri)" },
+      });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return await r.json();
+      const t = cozHtml(await r.text());
+      const kayitlar = [];
+      const re = /<Tarih>(.*?)<\/Tarih>\s*<YakitTipi>(.*?)<\/YakitTipi>\s*<Il>(.*?)<\/Il>\s*<FirmaMarkasi>(.*?)<\/FirmaMarkasi>\s*<Fiyat>(.*?)<\/Fiyat>/g;
+      let m;
+      while ((m = re.exec(t))) kayitlar.push({ tarih: Date.parse(m[1].slice(0, 10) + "T12:00:00Z"), tip: m[2].trim(), il: m[3].trim(), marka: m[4].trim(), fiyat: parseFloat(m[5]) });
+      return kayitlar;
     } catch (e) {
       if (i === deneme) throw e;
-      await bekle(1500 * i);
+      await bekle(5000 * i);
     }
   }
 }
 
-/** En sık görülen değer (ilçelerin çoğu aynı fiyatı uygular); eşitlikte ortanca. */
-function tipikDeger(dizi) {
-  const v = dizi.filter(x => typeof x === "number" && x > 0);
+function ortanca(dizi) {
+  const v = [...dizi].sort((a, b) => a - b);
   if (!v.length) return null;
-  const say = new Map();
-  v.forEach(x => say.set(x, (say.get(x) || 0) + 1));
-  const enCok = Math.max(...say.values());
-  const adaylar = [...say.entries()].filter(([, n]) => n === enCok).map(([x]) => x).sort((a, b) => a - b);
-  return adaylar[Math.floor((adaylar.length - 1) / 2)];
+  const o = Math.floor(v.length / 2);
+  return v.length % 2 ? v[o] : (v[o - 1] + v[o]) / 2;
 }
 
-function ilFiyatlari(ilceler) {
-  const benzin = [], motorin = [];
-  for (const d of ilceler) {
-    const p = d.prices || [];
-    const b = p.find(x => x.productCode === "A100" || /benzin\s*95/i.test(x.productName || ""));
-    if (b) benzin.push(b.amount);
-    const m = p.filter(x => /^motorin/i.test(x.productName || "")).map(x => x.amount);
-    if (m.length) motorin.push(Math.min(...m));
+/** Bir ilin kayıtlarından benzin/motorin fiyatı: önce Opet'in son bildirimi, yoksa güncel bildirimlerin ortancası. */
+function ilFiyatlari(kayitlar) {
+  const simdi = Date.now();
+  const sonuc = { benzin: null, motorin: null, opetYok: false };
+  for (const tur of TURLER) {
+    const tipK = kayitlar.filter(k => k.tip === TIP[tur] && k.fiyat > 0 && simdi - k.tarih < 60 * GUN);
+    if (!tipK.length) continue;
+    const opet = tipK.filter(k => k.marka === MARKA).sort((a, b) => b.tarih - a.tarih)[0];
+    if (opet && simdi - opet.tarih < 30 * GUN) { sonuc[tur] = Math.round(opet.fiyat * 100) / 100; continue; }
+    const enYeni = Math.max(...tipK.map(k => k.tarih));
+    const guncel = tipK.filter(k => enYeni - k.tarih <= 10 * GUN).map(k => k.fiyat);
+    const o = ortanca(guncel);
+    if (o != null) { sonuc[tur] = Math.round(o * 100) / 100; sonuc.opetYok = true; }
   }
-  return { benzin: tipikDeger(benzin), motorin: tipikDeger(motorin) };
+  return sonuc;
 }
 
+const KAYNAK = "Opet (EPDK)";
+const ACIKLAMA = "Opet'in EPDK'ya bildirdiği il bazlı fiyatlar (TL/L, vergiler dahil); Opet bildirimi olmayan ilde tüm markaların ortancası. Kaynak: EPDK İllere Göre Akaryakıt Bayi Fiyatları web servisi.";
 const makulMu = f => f == null || (f > 10 && f < 1000);
 
-const iller = await getJson(`${TABAN}/provinces`);
+let eskiAdlar = {};
+try { eskiAdlar = Object.fromEntries(Object.entries(JSON.parse(await readFile(DOSYA, "utf8")).iller).map(([k, v]) => [k, v.ad])); } catch {}
+
 const yeni = {};
-for (const il of iller) {
-  try {
-    const ilceler = await getJson(`${TABAN}/prices?ProvinceCode=${il.code}&IncludeAllProducts=true`);
-    const f = ilFiyatlari(ilceler);
-    if ((f.benzin || f.motorin) && makulMu(f.benzin) && makulMu(f.motorin)) yeni[String(il.code)] = { ad: il.name, ...f };
-  } catch (e) {
-    console.warn(`! ${il.name}: ${e.message}`);
+const kuyruk = [...IL_KODLARI];
+async function isci() {
+  while (kuyruk.length) {
+    const [anahtar, epdk] = kuyruk.shift();
+    try {
+      const kayitlar = await ilSorgula(epdk);
+      const f = ilFiyatlari(kayitlar);
+      const ad = eskiAdlar[anahtar] || (kayitlar[0]?.il || "").replace(/[()]/g, "").replace(/\s+/g, " ").trim();
+      if ((f.benzin || f.motorin) && makulMu(f.benzin) && makulMu(f.motorin) && ad) {
+        yeni[anahtar] = { ad, benzin: f.benzin, motorin: f.motorin };
+        if (f.opetYok) console.log(`  ${ad}: Opet bildirimi yok, il ortancası kullanıldı`);
+      } else console.warn(`! ${anahtar}: veri yok`);
+    } catch (e) {
+      console.warn(`! ${anahtar} (${epdk}): ${e.message}`);
+    }
+    await bekle(500);
   }
-  await bekle(250);
 }
+const baslangic = Date.now();
+await Promise.all([isci(), isci(), isci()]);
+console.log(`Süre: ${Math.round((Date.now() - baslangic) / 1000)} sn`);
 
 const adet = Object.keys(yeni).length;
 console.log(`${adet} il okundu`);
@@ -108,6 +148,7 @@ for (const [kod, f] of Object.entries(yeni)) {
 if (!degisti) {
   // Fiyat aynı: yalnızca "kontrol" zamanını yenile (uygulama veri eskidi mi buna bakar).
   eski.kontrol = simdi;
+  eski.kaynak = KAYNAK; eski.aciklama = ACIKLAMA;
   await writeFile(DOSYA, JSON.stringify(eski) + "\n");
   console.log("Fiyat değişikliği yok; kontrol zamanı yenilendi.");
   process.exit(0);
@@ -115,8 +156,8 @@ if (!degisti) {
 
 const veri = {
   surum: 1,
-  kaynak: "Opet",
-  aciklama: "Opet istasyonlarının il bazlı pompa fiyatları (TL/L, vergiler dahil). Diğer markalarda fiyat farklı olabilir.",
+  kaynak: KAYNAK,
+  aciklama: ACIKLAMA,
   guncelleme: simdi,
   kontrol: simdi,
   iller: iller2,
