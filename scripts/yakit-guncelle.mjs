@@ -121,6 +121,7 @@ try { eski = JSON.parse(await readFile(DOSYA, "utf8")); } catch { /* ilk çalı�
 const simdi = new Date().toISOString();
 let degisti = !eski;
 /** Bildirim gönderilecek fiyat değişimleri: { kod, ad, tur, onceki, yeni } */
+const ESIK = 0.10; // ₺ — 10 kuruştan küçük oynamalar değişim sayılmaz, bildirim gitmez
 const degisimler = [];
 const iller2 = {};
 for (const [kod, f] of Object.entries(yeni)) {
@@ -172,7 +173,6 @@ console.log("yakit.json güncellendi.");
 // Uygulama "yakit_<il>_<benzin|motorin>" konusuna abone olur. Burada yalnızca değişen
 // il+tür için mesaj gönderilir. Secret yoksa sessizce atlanır (veri güncellemesi etkilenmez).
 // ⚠️ Kanal kimliği uygulamadaki notifications.ts ile AYNI olmalı: torpido_fiyat_v1
-const ESIK = 0.10;            // 10 kuruştan küçük oynamalar için bildirim yok
 const KANAL = "torpido_fiyat_v1";
 
 function ilAdi(ad) {
