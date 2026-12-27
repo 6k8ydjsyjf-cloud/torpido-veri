@@ -1,0 +1,12 @@
+name: EPDK teshis
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          U=https://lisansws.epdk.gov.tr/services/bildirimPetrolAkaryakitFiyatlari
+          curl -s -m 30 -o w.xml -w "wsdl HTTP %{http_code}\n" "$U?wsdl" || true
+          echo "== WSDL"; head -c 6000 w.xml | tr -s ' \n' ' ' ; echo
+          for x in "$U?wsdl=1" "$U.bildirimPetrolAkaryakitFiyatlariHttpsSoap11Endpoint?wsdl"; do curl -s -m 20 -o /dev/null -w "$x %{http_code}\n" "$x"; done
