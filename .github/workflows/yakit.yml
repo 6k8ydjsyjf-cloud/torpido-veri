@@ -13,7 +13,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ["scripts/yakit-guncelle.mjs", ".github/workflows/yakit.yml"]
+    paths: ["scripts/yakit-guncelle.mjs", "scripts/site-uret.mjs", ".github/workflows/yakit.yml"]
 
 permissions:
   contents: write
@@ -42,14 +42,42 @@ jobs:
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
       - name: Değişiklik varsa gönder
         run: |
-          git add -N yakit.json 2>/dev/null || true
-          if git diff --quiet -- yakit.json; then
+          git add -N yakit.json markalar.json 2>/dev/null || true
+          if git diff --quiet -- yakit.json markalar.json; then
             echo "Değişiklik yok."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add yakit.json
+          git add yakit.json markalar.json
           git commit -m "Yakıt fiyatları: $(date -u +%Y-%m-%dT%H:%MZ)"
           git pull --rebase -q
           git push
+
+  # Akaryakıt fiyatları web sitesi (GitHub Pages) — her kontrolden sonra yeniden üretilir.
+  site:
+    needs: guncelle
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.yayin.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/site-uret.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: yayin
+        uses: actions/deploy-pages@v4
+

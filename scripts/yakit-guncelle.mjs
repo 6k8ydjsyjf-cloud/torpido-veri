@@ -64,10 +64,17 @@ function ortanca(dizi) {
 /** Bir ilin kayıtlarından benzin/motorin fiyatı: önce Opet'in son bildirimi, yoksa güncel bildirimlerin ortancası. */
 function ilFiyatlari(kayitlar) {
   const simdi = Date.now();
-  const sonuc = { benzin: null, motorin: null, opetYok: false };
+  const sonuc = { benzin: null, motorin: null, opetYok: false, markalar: {} };
   for (const tur of TURLER) {
     const tipK = kayitlar.filter(k => k.tip === TIP[tur] && k.fiyat > 0 && simdi - k.tarih < 60 * GUN);
     if (!tipK.length) continue;
+    // Site için: güncel bildirimi olan her markanın son fiyatı
+    const enYeniTip = Math.max(...tipK.map(k => k.tarih));
+    for (const k of tipK) {
+      if (enYeniTip - k.tarih > 15 * GUN) continue;
+      const m = (sonuc.markalar[k.marka] ||= {});
+      if (!m[tur + "T"] || k.tarih > m[tur + "T"]) { m[tur] = Math.round(k.fiyat * 100) / 100; m[tur + "T"] = k.tarih; }
+    }
     const opet = tipK.filter(k => k.marka === MARKA).sort((a, b) => b.tarih - a.tarih)[0];
     if (opet && simdi - opet.tarih < 30 * GUN) { sonuc[tur] = Math.round(opet.fiyat * 100) / 100; continue; }
     const enYeni = Math.max(...tipK.map(k => k.tarih));
@@ -86,6 +93,7 @@ let eskiAdlar = {};
 try { eskiAdlar = Object.fromEntries(Object.entries(JSON.parse(await readFile(DOSYA, "utf8")).iller).map(([k, v]) => [k, v.ad])); } catch {}
 
 const yeni = {};
+const markaVerisi = {};
 const kuyruk = [...IL_KODLARI];
 async function isci() {
   while (kuyruk.length) {
@@ -96,6 +104,10 @@ async function isci() {
       const ad = eskiAdlar[anahtar] || (kayitlar[0]?.il || "").replace(/[()]/g, "").replace(/\s+/g, " ").trim();
       if ((f.benzin || f.motorin) && makulMu(f.benzin) && makulMu(f.motorin) && ad) {
         yeni[anahtar] = { ad, benzin: f.benzin, motorin: f.motorin };
+        markaVerisi[anahtar] = Object.entries(f.markalar)
+          .map(([marka, v]) => ({ marka, benzin: v.benzin ?? null, motorin: v.motorin ?? null, tarih: new Date(Math.max(v.benzinT || 0, v.motorinT || 0)).toISOString().slice(0, 10) }))
+          .filter(x => makulMu(x.benzin) && makulMu(x.motorin))
+          .sort((a, b) => (a.benzin ?? 999) - (b.benzin ?? 999));
         if (f.opetYok) console.log(`  ${ad}: Opet bildirimi yok, il ortancası kullanıldı`);
       } else console.warn(`! ${anahtar}: veri yok`);
     } catch (e) {
@@ -114,6 +126,9 @@ if (adet < 70) {
   console.error("Çok az il okundu, mevcut dosya korunuyor.");
   process.exit(1);
 }
+
+// Marka bazlı fiyatlar (yalnızca web sitesi kullanır; uygulama okumaz)
+await writeFile("markalar.json", JSON.stringify({ surum: 1, kaynak: "EPDK", kontrol: new Date().toISOString(), iller: markaVerisi }) + "\n");
 
 let eski = null;
 try { eski = JSON.parse(await readFile(DOSYA, "utf8")); } catch { /* ilk çalışma */ }
