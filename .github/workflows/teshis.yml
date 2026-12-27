@@ -9,14 +9,16 @@ jobs:
           U=https://lisansws.epdk.gov.tr/services/bildirimPetrolAkaryakitFiyatlari.bildirimPetrolAkaryakitFiyatlariHttpsSoap11Endpoint
           sor() { body="<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:gen=\"http://genel.service.ws.epvys.g222.tubitak.gov.tr/\"><soapenv:Body><gen:genelSorgu><sorguNo>72</sorguNo><parametreler>$1</parametreler></gen:genelSorgu></soapenv:Body></soapenv:Envelope>"
             curl -s -m 150 -o r$1.xml -w "== [il $1] HTTP %{http_code} boyut %{size_download}\n" -H "Content-Type: text/xml; charset=utf-8" -H "SOAPAction: genelSorgu" --data "$body" "$U" || true; }
-          sor 06; sor 34; sor 01
+          for k in 340 341 342 934 3401 3402 35 81; do sor $k; done
           python3 - <<'PY'
-          import html,re
-          t=html.unescape(open('r06.xml',encoding='utf-8').read())
-          i=t.find('<return>'); print("== İLK 2500:"); print(t[i:i+2500])
-          print("== SON 1200:"); print(t[-1200:])
-          print("== etiketler:", sorted(set(re.findall(r'<(\w+)[ >]',t)))[:40])
-          for k in ['34','01']:
-            try: u=html.unescape(open(f'r{k}.xml',encoding='utf-8').read()); print('==',k,len(u), u[u.find('<return>'):][:400])
-            except Exception as e: print(k,e)
+          import html,re,glob
+          for f in sorted(glob.glob('r*.xml')):
+            t=html.unescape(open(f,encoding='utf-8').read())
+            rows=re.findall(r'<Tarih>(.*?)</Tarih>\s*<YakitTipi>(.*?)</YakitTipi>\s*<Il>(.*?)</Il>\s*<FirmaMarkasi>(.*?)</FirmaMarkasi>\s*<Fiyat>(.*?)</Fiyat>',t)
+            son=[r for r in rows if r[0]>='2026-12-01']
+            iller=sorted(set(r[2] for r in rows))
+            print(f, len(rows), 'iller:', iller[:3], 'aralık kaydı:', len(son))
+            for r in son:
+              if r[3] in ('OPET','PETROL OFİSİ','SHELL','BP','TOTAL') and r[1] in ('Kurşunsuz Benzin 95 Oktan','Motorin'): print('   ',r)
+            print('   tipler:', sorted(set(r[1] for r in son))[:12])
           PY
