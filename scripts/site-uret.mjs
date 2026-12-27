@@ -38,10 +38,16 @@ function de(ad) {
 }
 const ortanca = (v) => { const a = v.filter((x) => x != null).sort((x, y) => x - y); if (!a.length) return null; const o = a.length >> 1; return a.length % 2 ? a[o] : (a[o - 1] + a[o]) / 2; };
 
+/** İl ortancasından %2'den fazla sapan bildirimleri (hatalı/eski) çıkar; iki yakıtı da makul olan kalır. */
+function makulMarkalar(liste) {
+  const mb = ortanca(liste.map((m) => m.benzin)), mm = ortanca(liste.map((m) => m.motorin));
+  const iyi = (v, o) => v != null && o != null && Math.abs(v - o) / o <= 0.02;
+  return liste.filter((m) => iyi(m.benzin, mb) && iyi(m.motorin, mm));
+}
 const iller = Object.entries(yakit.iller).map(([kod, f]) => {
   let ad = baslikHarf(f.ad);
   if (/^İstanbul (Avrupa|Anadolu)$/.test(ad)) ad += " Yakası";
-  return { ...f, kod, ad, slug: slug(ad), markalar: markalar.iller?.[kod] || [] };
+  return { ...f, kod, ad, slug: slug(ad), markalar: makulMarkalar(markalar.iller?.[kod] || []) };
 }).sort((a, b) => a.ad.localeCompare(b.ad, "tr-TR"));
 
 const trBenzin = ortanca(iller.map((i) => i.benzin));
