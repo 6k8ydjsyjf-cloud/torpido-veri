@@ -42,7 +42,7 @@ const ortanca = (v) => { const a = v.filter((x) => x != null).sort((x, y) => x -
 function makulMarkalar(liste) {
   const mb = ortanca(liste.map((m) => m.benzin)), mm = ortanca(liste.map((m) => m.motorin));
   const iyi = (v, o) => v != null && o != null && Math.abs(v - o) / o <= 0.02;
-  return liste.filter((m) => iyi(m.benzin, mb) && iyi(m.motorin, mm));
+  return liste.filter((m) => m.marka.trim().length >= 2 && iyi(m.benzin, mb) && iyi(m.motorin, mm));
 }
 const iller = Object.entries(yakit.iller).map(([kod, f]) => {
   let ad = baslikHarf(f.ad);
@@ -103,14 +103,14 @@ for (const il of iller) {
   const db = sonDegisim(il, "benzin"), dm = sonDegisim(il, "motorin");
   const farkB = il.benzin != null && trBenzin ? il.benzin - trBenzin : null;
   const markaSatirlari = il.markalar.slice(0, 15).map((m) =>
-    `<tr><td>${kac(baslikHarf(m.marka))}${m.marka === "OPET" ? '<span class="etiket">il fiyatı</span>' : ""}</td><td class="s">${tl(m.benzin)}</td><td class="s">${tl(m.motorin)}</td></tr>`).join("");
+    `<tr><td>${kac(m.marka)}${m.marka === "OPET" ? '<span class="etiket">il fiyatı</span>' : ""}</td><td class="s">${tl(m.benzin)}</td><td class="s">${tl(m.motorin)}</td></tr>`).join("");
   const enUcuzB = il.markalar.filter((m) => m.benzin != null).sort((a, b) => a.benzin - b.benzin)[0];
   const baslik = `${il.ad} Benzin ve Motorin Fiyatı Bugün (${tarihKisa(bugun)} ${bugun.toLocaleDateString("tr-TR", { year: "numeric", timeZone: TZ })})`;
   const aciklama = `${de(il.ad)} bugün benzin ${tl(il.benzin)}₺, motorin ${tl(il.motorin)}₺. Markalara göre fiyatlar, son zam ve indirimler, depo doldurma maliyeti.`;
   const sss = [
     [`${de(il.ad)} benzin kaç lira?`, `${tarihKisa(kontrol)} itibarıyla ${de(il.ad)} kurşunsuz benzinin litresi ${tl(il.benzin)}₺. ${degisimMetni(db, "benzin").replace(/<[^>]+>/g, "")}.`],
     [`${de(il.ad)} motorin kaç lira?`, `${tarihKisa(kontrol)} itibarıyla ${de(il.ad)} motorinin litresi ${tl(il.motorin)}₺. ${degisimMetni(dm, "motorin").replace(/<[^>]+>/g, "")}.`],
-    [`${de(il.ad)} en ucuz benzin hangi markada?`, enUcuzB ? `EPDK bildirimlerine göre ${de(il.ad)} en düşük benzin fiyatını ${baslikHarf(enUcuzB.marka)} bildirdi: ${tl(enUcuzB.benzin)}₺. İstasyon fiyatı farklı olabilir.` : "Bu il için marka verisi şu an yok."],
+    [`${de(il.ad)} en ucuz benzin hangi markada?`, enUcuzB ? `EPDK bildirimlerine göre ${de(il.ad)} en düşük benzin fiyatını ${enUcuzB.marka} bildirdi: ${tl(enUcuzB.benzin)}₺. İstasyon fiyatı farklı olabilir.` : "Bu il için marka verisi şu an yok."],
   ];
   const govde = `<h1>${kac(il.ad)} benzin ve motorin fiyatı bugün</h1><p class="alt">${tarihUzun(bugun)} · son kontrol ${saat(kontrol)}</p>
 <div class="kartlar"><div class="kart"><div class="e">Benzin (95)</div><div class="f">${tl(il.benzin)}<small>₺/L</small></div><div class="d">${degisimMetni(db, "benzin")}</div></div>
