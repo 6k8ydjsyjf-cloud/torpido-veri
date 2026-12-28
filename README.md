@@ -38,3 +38,7 @@ Actions → **Duyuru gonder** → Run workflow. Başlık ve metni yaz; önce `go
 ## Web sitesi
 
 `scripts/site-uret.mjs`, yakit.json ve markalar.json'dan 81 il için statik "akaryakıt fiyatları" sitesi üretir; "Yakit fiyatlari" işinin `site` adımı her kontrolden sonra GitHub Pages'e yayınlar: https://6k8ydjsyjf-cloud.github.io/torpido-veri/
+
+## mtv.json
+
+Motorlu Taşıtlar Vergisi tarifeleri (yıllık TL). Uygulama MTV hesabını buradan yapar; dosya yoksa gömülü 2026 tarifesine düşer. Her yıl sonunda yeni MTV Genel Tebliği Resmî Gazete'de yayımlanınca `yil`, `kaynak` ve tablolar güncellenir — uygulama sürümü gerekmez. Oran tahminiyle rakam üretilmez; yalnızca yayımlanmış tutarlar girilir.
