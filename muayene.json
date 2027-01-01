@@ -1,11 +1,11 @@
 {
   "surum": 1,
-  "yil": 2026,
-  "kaynak": "TÜVTÜRK 2026 tarifesi",
+  "yil": 2027,
+  "kaynak": "TÜVTÜRK 2027 tarifesi",
   "ucretler": {
-    "otomobil": 3288,
-    "motosiklet": 1674,
-    "agir": 4446
+    "otomobil": 4202.4,
+    "motosiklet": 2139.6,
+    "agir": 5683.2
   },
   "gecikmeOrani": 0.05,
   "aciklama": "Otomobil grubu: otomobil, minibüs, kamyonet, arazi taşıtı. Muayene süresi geçen her ay için ücrete %5 gecikme bedeli eklenir. Egzoz emisyon ölçümü ayrıca ücretlendirilebilir."
